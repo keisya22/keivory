@@ -21,6 +21,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Keivory" />
     <script>
+      // Tema gelap dipasang sebelum halaman tampil supaya tidak berkedip (dashboard admin tetap terang)
+      try {
+        if (localStorage.getItem('keivory_tema') === '"gelap"' && !/^\/admin\/?$/.test(location.pathname) && !/^\?admin\b/.test(location.search)) document.documentElement.classList.add('gelap')
+      } catch (e) {}
       // PWA: simpan prompt instalasi dan daftarkan service worker
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault()
@@ -1290,6 +1294,7 @@ const kn = "Semua APK",
       i = "";
     }
     if (i === "pesanan" || i.startsWith("pesanan/")) return { page: "pesanan", cat: kn, inv: i.slice(8).trim().toUpperCase() };
+    if (i.startsWith("helper/")) return { page: "helper", cat: kn, id: i.slice(7).trim() };
     return e1.includes(i) ? { page: i, cat: kn } : i.startsWith("kategori/") ? { page: "katalog", cat: i.slice(9) } : { page: "menu", cat: kn };
   },
   Kf = (i) => (i === null ? "tanya" : i >= 1e3 ? `${String(Math.round(i / 100) / 10).replace(".", ",")}rb` : String(i)),
@@ -1309,6 +1314,7 @@ function Oy() {
     A = a.useRef(),
     { cfg: C, products: N, reviews: M } = i,
     O = Yf(),
+    gelap = KPakaiTema(),
     U = a.useMemo(() => ns(C), [C]),
     ie = a.useCallback(async () => {
       try {
@@ -1411,7 +1417,7 @@ function Oy() {
   return a.createElement(
     "div",
     { className: "safe-t" },
-    a.createElement(ch, { bg: U.bg }),
+    a.createElement(ch, { bg: U.bg, gelap }),
     a.createElement(ph, { ...U.sprinkles }),
     a.createElement(Ry, { ...z, count: J, wide: O }),
     a.createElement(
@@ -1449,6 +1455,7 @@ function Oy() {
         m.page === "loyalty" && a.createElement(Gy, { ...z }),
         m.page === "review" && a.createElement(Jy, { ...z }),
         m.page === "pesanan" && a.createElement(KPesanan, { ...z }),
+        m.page === "helper" && a.createElement(KHelper, { ...z }),
       ),
       a.createElement("aside", { className: `k-info ${m.page === "menu" ? "" : "k-info-off"}` }, a.createElement(Ky, { ...z })),
       a.createElement(
@@ -1480,6 +1487,7 @@ function Uf({ cfg: i, view: n }) {
     ["reseller", "reseller", "reseller", sn],
     ["loyalty", "loyalty", "loyalty", Fa],
     ["review", "review", "review", Pi],
+    ...(n.page === "helper" || KTayang(i).length ? [["helper", "helper", "helper", KIcoLampu]] : []),
   ].map(([l, s, c, u]) => ({ k: l, label: ve(i, `menu_${l}`), hash: s, Icon: u, on: n.page === c }));
 }
 const Iy = ({ count: i, setModal: n, className: l = "" }) =>
@@ -1528,7 +1536,7 @@ function Ry(i) {
             a.createElement("span", { className: "mt-1 block font-cute text-sm font-bold leading-tight text-berry" }, s.slogan, " ♡"),
           ),
         ),
-        a.createElement(Iy, { ...i }),
+        a.createElement("span", { className: "k-tema-tumpuk" }, a.createElement(Iy, { ...i }), a.createElement(KTombolTema, null)),
       ),
       i.view.page === "menu" && !i.wide && a.createElement("div", { className: "px-4 pt-4 sm:px-6" }, a.createElement(Zf, { cfg: s, go: c })),
       a.createElement(
@@ -1602,6 +1610,7 @@ function Dy(i) {
       " Keranjang",
       i.count > 0 && ` (${i.count})`,
     ),
+    a.createElement(KTombolTema, { jenis: "lebar", className: "mt-3 w-full" }),
     a.createElement(
       "div",
       { className: "mt-7 flex items-center gap-3 rounded-3xl bg-pink-mid p-4 text-left" },
@@ -1917,7 +1926,7 @@ function Ky({ cfg: i, go: n, setModal: l }) {
     ),
     a.createElement(
       "a",
-      { href: lr(i), target: "_blank", rel: "noopener noreferrer", className: `${m} bento-blue`, style: { background: "#D9ECFF" } },
+      { href: lr(i), target: "_blank", rel: "noopener noreferrer", className: `${m} bento-blue`, style: { background: "var(--k-biru, #D9ECFF)" } },
       a.createElement(je, { v: "shield", className: "w-[76px]" }),
       a.createElement("h2", { className: "mt-2 text-lg" }, ve(i, "garansi_judul")),
       a.createElement("p", { className: "mt-1 text-[13px] leading-snug" }, ve(i, "garansi_desc")),
@@ -1940,7 +1949,7 @@ function Ky({ cfg: i, go: n, setModal: l }) {
     ),
     a.createElement(
       "button",
-      { onClick: () => n("loyalty"), className: m, style: { background: "#FFE3ED" } },
+      { onClick: () => n("loyalty"), className: m, style: { background: "var(--k-pink, #FFE3ED)" } },
       a.createElement(je, { v: "heart", className: "w-[72px]" }),
       a.createElement("span", { className: "mt-2 font-cute text-lg font-extrabold" }, ve(i, "loyal_judul")),
       a.createElement("span", { className: "mt-1 text-[13px] leading-snug" }, ve(i, "loyal_desc").replace("{n}", u)),
@@ -1987,6 +1996,7 @@ function Uy({ cfg: i, go: n, live: l, count: s, setModal: c, view: u }) {
     w = [
       [ve(i, "fab_owner"), Gf, null],
       [ve(i, "fab_faq"), Qc, "faq"],
+      ...(KTayang(i).length ? [[ve(i, "fab_helper"), KIcoLampu, "helper"]] : []),
       [ve(i, "fab_warranty"), uc, "warranty"],
       [ve(i, "fab_reseller"), sn, "reseller"],
     ];
@@ -2020,8 +2030,8 @@ function Uy({ cfg: i, go: n, live: l, count: s, setModal: c, view: u }) {
                 v,
               );
               return x
-                ? a.createElement("button", { key: v, className: "k-fab-i", style: { animationDelay: `${(3 - A) * 45}ms` }, onClick: g(x) }, C)
-                : a.createElement("a", { key: v, className: "k-fab-i", style: { animationDelay: `${(3 - A) * 45}ms` }, href: Dc }, C);
+                ? a.createElement("button", { key: v, className: "k-fab-i", style: { animationDelay: `${(w.length - 1 - A) * 45}ms` }, onClick: g(x) }, C)
+                : a.createElement("a", { key: v, className: "k-fab-i", style: { animationDelay: `${(w.length - 1 - A) * 45}ms` }, href: Dc }, C);
             }),
           ),
         a.createElement(
@@ -2054,30 +2064,12 @@ function Ji(i) {
   return n.some((s) => s.harga === null) ? (l ? `${ut(l)} + Admin` : "Tanya admin") : ut(l);
 }
 function Xi({ text: i, cfg: n }) {
-  const l = Mt(i),
-    s = l.length ? l : n.tnc;
+  const l = Mt(i).length > 0;
   return a.createElement(
     a.Fragment,
     null,
-    !l.length && i !== void 0 && a.createElement("p", { className: "hint mb-2" }, "Paket ini mengikuti S&K umum toko."),
-    a.createElement(
-      "ol",
-      { className: "space-y-2.5" },
-      s.map((c, u) =>
-        a.createElement(
-          "li",
-          { key: u, className: "flex gap-3" },
-          a.createElement(
-            "span",
-            {
-              className: `flex h-7 w-7 flex-none items-center justify-center rounded-full font-cute text-sm font-extrabold ${u % 2 ? "bg-baby" : "bg-pink"}`,
-            },
-            u + 1,
-          ),
-          a.createElement("span", { className: "wrap pt-0.5 text-[15px]" }, c),
-        ),
-      ),
-    ),
+    !l && i !== void 0 && a.createElement("p", { className: "hint mb-2" }, "Paket ini mengikuti S&K umum toko."),
+    a.createElement(KBebas, { teks: l ? i : (n.tnc || []).join("\n") }),
     a.createElement(
       "a",
       { href: lr(n), target: "_blank", rel: "noopener noreferrer", className: "btn btn-blue btn-sm mt-5 w-full" },
@@ -2086,8 +2078,9 @@ function Xi({ text: i, cfg: n }) {
     ),
   );
 }
-function qy({ product: i, tier: n, cfg: l, reseller: s, setModal: c, addCart: u }) {
-  const m = n === "reseller" && s ? s.harga : null,
+function qy({ product: i, tier: n, cfg: l, reseller: s, setModal: c, addCart: u, go: kePage }) {
+  const panduan = KHelperProduk(l, i.id),
+    m = n === "reseller" && s ? s.harga : null,
     h = i.variants.filter((T) => !m || m[T.id] !== void 0),
     p = (T) => (m ? m[T.id] : T.harga),
     [g, b] = a.useState(() => (h.length === 1 && h[0].ready ? { [h[0].id]: 1 } : {})),
@@ -2171,6 +2164,14 @@ function qy({ product: i, tier: n, cfg: l, reseller: s, setModal: c, addCart: u 
         a.createElement("p", { className: "wrap mt-1.5 text-sm text-muted" }, i.deskripsi || "Boleh centang lebih dari satu paket."),
       ),
     ),
+    panduan.length > 0 &&
+      a.createElement(
+        "button",
+        { className: "k-panduan", onClick: () => (c(null), kePage(panduan.length === 1 ? `helper/${panduan[0].id}` : `helper/produk-${i.id}`)) },
+        a.createElement(KIcoLampu, { size: 19, strokeWidth: 2.6 }),
+        a.createElement("span", { className: "wrap min-w-0 flex-1" }, panduan.length === 1 ? panduan[0].judul : `${panduan.length} panduan untuk produk ini`),
+        a.createElement(Jf, { size: 17, strokeWidth: 3 }),
+      ),
     a.createElement(
       "div",
       { className: "mt-5 space-y-2.5" },
@@ -2539,7 +2540,7 @@ Hadiah poin ${y.poin}: *${y.hadiah}*`,
       "div",
       {
         className: "mx-auto mt-6 max-w-md overflow-hidden rounded-[28px] border-[3px] border-ink",
-        style: { background: "linear-gradient(135deg,#FFC9DC,#C6E3FF)" },
+        style: { background: "var(--k-kartu, linear-gradient(135deg,#FFC9DC,#C6E3FF))" },
       },
       a.createElement(
         "div",
@@ -2837,7 +2838,7 @@ class Zy extends Pb.Component {
       : this.props.children;
   }
 }
-const e1 = ["promo", "katalog", "reseller", "loyalty", "review", "testi", "profil", "faq", "warranty"],
+const e1 = ["promo", "katalog", "reseller", "loyalty", "review", "testi", "profil", "faq", "warranty", "helper"],
   pa = (i, n) =>
     re(
       i,
@@ -2884,6 +2885,7 @@ const e1 = ["promo", "katalog", "reseller", "loyalty", "review", "testi", "profi
         ["menu_reseller", "Katalog Reseller"],
         ["menu_loyalty", "Loyalty Card"],
         ["menu_review", "Review"],
+        ["menu_helper", "Helper"],
       ],
     ],
     [
@@ -2900,6 +2902,7 @@ const e1 = ["promo", "katalog", "reseller", "loyalty", "review", "testi", "profi
       [
         ["fab_owner", "Dashboard Owner"],
         ["fab_faq", "FAQ"],
+        ["fab_helper", "Helper"],
         ["fab_warranty", "Warranty"],
         ["fab_reseller", "Katalog Reseller"],
       ],
@@ -2918,6 +2921,7 @@ const e1 = ["promo", "katalog", "reseller", "loyalty", "review", "testi", "profi
         ["judul_testi", "testimoni"],
         ["judul_order", "cara order"],
         ["judul_faq", "faq"],
+        ["judul_helper", "helper"],
         ["judul_warranty", "warranty"],
         ["judul_profil", "profil"],
       ],
@@ -2967,6 +2971,8 @@ const e1 = ["promo", "katalog", "reseller", "loyalty", "review", "testi", "profi
         ["reseller_2", "Masukkan keycode dari admin untuk melihat harga reseller."],
         ["testi_desc", "Bukti transaksi dari pelanggan Keivory Store. Ketuk foto untuk memperbesar."],
         ["cari", "Cari Netflix, Canva, Robux..."],
+        ["helper_desc", "Solusi kendala dan info berguna seputar produk Keivory Store."],
+        ["helper_cari", "Cari kendala atau nama produk"],
       ],
     ],
   ],
@@ -2977,6 +2983,7 @@ function Yi() {
     teks: {},
     logo: "",
     snk_varian: {},
+    helper: { artikel: [] },
     tampilan: {},
     banner: {
       aktif: !0,
@@ -3071,6 +3078,7 @@ const i1 = [
     "teks",
     "logo",
     "snk_varian",
+    "helper",
     "banner",
     "promo",
     "gacha",
@@ -3102,6 +3110,7 @@ const i1 = [
     ["testi", "Testi"],
     ["faq", "FAQ & cara order"],
     ["warranty", "Warranty"],
+    ["helper", "Helper"],
     ["pesanan", "Cek pesanan"],
   ];
 function Yf() {
@@ -3584,7 +3593,7 @@ function b1({ items: i, at: n, onClose: l, onMove: s }) {
     Ff.createPortal(
       a.createElement(
         "div",
-        { className: "k-lb", role: "dialog", "aria-modal": "true", "aria-label": "Foto testimoni", ref: m, tabIndex: -1 },
+        { className: "k-lb", role: "dialog", "aria-modal": "true", "aria-label": "Foto", ref: m, tabIndex: -1 },
         a.createElement(
           "div",
           { className: "k-lb-top" },
@@ -3610,7 +3619,7 @@ function b1({ items: i, at: n, onClose: l, onMove: s }) {
           { className: "k-lb-view", onClick: (g) => g.target === g.currentTarget && l() },
           a.createElement("img", {
             src: Ne(h.foto),
-            alt: h.caption || "Screenshot testimoni",
+            alt: h.caption || "Foto",
             referrerPolicy: "no-referrer",
             style: c > 1 ? { width: `${c * 90}%`, maxWidth: "none", maxHeight: "none" } : void 0,
             className: c > 1 ? "in" : "",
@@ -3867,6 +3876,7 @@ function w1({ cfg: i, go: n, setModal: l, count: s, reseller: c }) {
       a.createElement(nh, { cfg: i, className: "mt-4 w-full" }),
       a.createElement(KInstall, { cfg: i, className: "mt-3 w-full" }),
     ),
+    a.createElement(pe, { title: "tampilan", className: "px-4 pb-2 pt-7 sm:px-8" }, a.createElement(KTombolTema, { jenis: "baris" })),
     a.createElement(
       pe,
       { title: "punyaku", blue: !0, className: "px-4 pb-4 pt-8 sm:px-8" },
@@ -3939,6 +3949,7 @@ function w1({ cfg: i, go: n, setModal: l, count: s, reseller: c }) {
     a.createElement(
       pe,
       { title: "bantuan", className: "px-4 pb-4 pt-8 sm:px-8" },
+      KTayang(i).length > 0 && a.createElement(p, { Icon: KIcoLampu, blue: !0, title: ve(i, "menu_helper"), sub: "Solusi kendala dan tips produk", onClick: () => n("helper") }),
       a.createElement(p, { Icon: Qc, title: "FAQ & cara order", sub: "Jawaban untuk pertanyaan umum", onClick: () => n("faq") }),
       a.createElement(p, { Icon: uc, blue: !0, title: "Warranty", sub: "Syarat dan cara klaim garansi", onClick: () => n("warranty") }),
       te && (i.chat || {}).aktif !== !1 && a.createElement(p, { Icon: KIcoChat, title: "Live Chat", sub: "Tanya admin langsung di web", onClick: () => KBukaChat() }),
@@ -4739,24 +4750,24 @@ const sh = (i) => `linear-gradient(160deg, ${(pr.find((l) => l[0] === i) || pr[0
     });
     return 0.2126 * n + 0.7152 * l + 0.0722 * s;
   };
-function ch({ bg: i, inline: n }) {
+function ch({ bg: i, inline: n, gelap: k }) {
   const l = i.mode === "gambar" ? Ne(i.gambar) : "",
-    s = i.mode === "polos" ? i.warna : i.mode === "gambar" ? i.lapis : (pr.find((u) => u[0] === i.gradasi) || pr[0])[2][0],
-    c = !!l || oh(s) < 0.55;
+    s = k ? "#17111f" : i.mode === "polos" ? i.warna : i.mode === "gambar" ? i.lapis : (pr.find((u) => u[0] === i.gradasi) || pr[0])[2][0],
+    c = !!l || (!k && oh(s) < 0.55);
   return (
     a.useEffect(() => {
       if (n) return;
       const u = document.documentElement;
       (u.style.setProperty("background", s),
-        u.style.setProperty("--k-nav", i.mode === "gradasi" && i.gradasi !== "asli" ? "rgba(255,255,255,.42)" : A1(s, l ? 0.8 : 0.94)),
+        u.style.setProperty("--k-nav", k ? "rgba(26,19,34,.94)" : i.mode === "gradasi" && i.gradasi !== "asli" ? "rgba(255,255,255,.42)" : A1(s, l ? 0.8 : 0.94)),
         u.classList.toggle("k-halo", c));
-    }, [s, l, c, n, i.mode, i.gradasi]),
+    }, [s, l, c, n, k, i.mode, i.gradasi]),
     a.createElement(
       "div",
       {
         className: `k-bg ${n ? "in" : ""}`,
         "aria-hidden": "true",
-        style: { background: i.mode === "polos" ? i.warna : i.mode === "gambar" ? i.lapis : sh(i.gradasi) },
+        style: { background: k ? "linear-gradient(160deg,#1f1629,#17111f 55%,#141a2a)" : i.mode === "polos" ? i.warna : i.mode === "gambar" ? i.lapis : sh(i.gradasi) },
       },
       l &&
         i.ukuran === "cover" &&
@@ -4764,7 +4775,7 @@ function ch({ bg: i, inline: n }) {
       l &&
         i.ukuran === "pola" &&
         a.createElement("div", { style: { backgroundImage: `url(${JSON.stringify(l)})`, backgroundSize: `${n ? i.ubin * 0.6 : i.ubin}px auto` } }),
-      l && a.createElement("div", { style: { background: i.lapis, opacity: i.overlay / 100 } }),
+      l && a.createElement("div", { style: k ? { background: "#17111f", opacity: 0.8 } : { background: i.lapis, opacity: i.overlay / 100 } }),
     )
   );
 }
@@ -5784,7 +5795,7 @@ function U1({ cfg: i, products: n, setData: l, reload: s }) {
                   a.createElement(
                     "p",
                     { className: "text-[13px] text-muted" },
-                    Mt(q.snk).length ? `S&K sendiri, ${Mt(q.snk).length} poin` : Mt(z.snk).length ? "S&K produk" : "S&K umum toko",
+                    Mt(q.snk).length ? "S&K sendiri" : Mt(z.snk).length ? "S&K produk" : "S&K umum toko",
                   ),
                   a.createElement(
                     "p",
@@ -6107,7 +6118,7 @@ function q1({ p: i, cats: n, rp: l, presets: s, products: c, onClose: u, onSaved
                     a.createElement(
                       "span",
                       { className: "hint block font-semibold" },
-                      Mt(L.snk).length ? `${Mt(L.snk).length} poin` : Mt(b.snk).length ? "Mengikuti S&K cadangan produk" : "Mengikuti S&K umum toko",
+                      Mt(L.snk).length ? "Sudah diisi" : Mt(b.snk).length ? "Mengikuti S&K cadangan produk" : "Mengikuti S&K umum toko",
                     ),
                   ),
                   a.createElement(ic, { size: 18, strokeWidth: 3, style: { transform: A === L.key ? "rotate(180deg)" : "none" } }),
@@ -6156,7 +6167,7 @@ function q1({ p: i, cats: n, rp: l, presets: s, products: c, onClose: u, onSaved
                       className: "field",
                       rows: 7,
                       "aria-label": `S&K ${L.nama || `paket ${Q + 1}`}`,
-                      placeholder: "Satu baris jadi satu poin",
+                      placeholder: "Tulis bebas, tampil persis seperti yang diketik",
                       value: L.snk,
                       onChange: (z) => U(Q, "snk", z.target.value),
                     }),
@@ -6181,7 +6192,7 @@ function q1({ p: i, cats: n, rp: l, presets: s, products: c, onClose: u, onSaved
           a.createElement(Di, { size: 20, strokeWidth: 2.5 }),
           " S&K cadangan produk",
         ),
-        a.createElement("p", { className: "hint mb-3" }, "Dipakai oleh paket yang kolom S&K-nya masih kosong. Satu baris jadi satu poin."),
+        a.createElement("p", { className: "hint mb-3" }, "Dipakai oleh paket yang kolom S&K-nya masih kosong. Tulis bebas, *teks* jadi tebal."),
         a.createElement(
           "div",
           { className: "mb-3 flex flex-wrap gap-2" },
@@ -6243,7 +6254,7 @@ function B1({ presets: i, reload: n, onClose: l }) {
           "div",
           { className: "space-y-4" },
           a.createElement(be, { label: "Nama preset", value: s.judul, onChange: (u) => c({ ...s, judul: u }), maxLength: 60 }),
-          a.createElement(be, { label: "Isi (satu baris satu poin)", area: 9, value: s.isi, onChange: (u) => c({ ...s, isi: u }) }),
+          a.createElement(be, { label: "Isi S&K (tulis bebas, *teks* jadi tebal)", area: 9, value: s.isi, onChange: (u) => c({ ...s, isi: u }) }),
         ),
       )
     : a.createElement(
@@ -6266,7 +6277,7 @@ function B1({ presets: i, reload: n, onClose: l }) {
               "div",
               { key: u.id, className: "rounded-2xl border-2 border-pink-line p-3" },
               a.createElement("p", { className: "font-cute font-extrabold" }, u.judul),
-              a.createElement("p", { className: "text-sm text-muted" }, Mt(u.isi).length, " poin"),
+              a.createElement("p", { className: "k-pcuplik text-sm text-muted" }, u.isi),
               a.createElement(
                 "div",
                 { className: "mt-2 flex gap-2" },
@@ -7967,7 +7978,7 @@ function iv({ cfg: i, setData: n, setDirty: l, products: s, reload: c }) {
           nama_toko: u.nama_toko.trim(),
           warranty_url: v || qi,
           kategori: u.kategori.map((N) => N.trim()).filter(Boolean),
-          tnc: u.tnc.map((N) => N.trim()).filter(Boolean),
+          tnc: KRapi(u.tnc.join("\n")).split("\n"),
           cara_order: u.cara_order.filter((N) => N.judul.trim()),
           payments: u.payments
             .filter((N) => N.nama.trim())
@@ -8096,8 +8107,16 @@ function iv({ cfg: i, setData: n, setDirty: l, products: s, reload: c }) {
       a.createElement(Xt, { title: "urutan kategori", items: u.kategori, set: p("kategori"), blank: "", add: "Tambah kategori" }, (v, y) =>
         a.createElement("input", { className: "field", "aria-label": "Kategori", value: v, onChange: (x) => y(x.target.value) }),
       ),
-      a.createElement(Xt, { title: "s&k umum toko", blue: !0, items: u.tnc, set: p("tnc"), blank: "", add: "Tambah poin" }, (v, y) =>
-        a.createElement("textarea", { className: "field", rows: 2, "aria-label": "Poin S&K", value: v, onChange: (x) => y(x.target.value) }),
+      a.createElement(
+        pe,
+        { title: "s&k umum toko", blue: !0, className: "px-4 pb-5 pt-9 sm:px-5" },
+        a.createElement(be, {
+          label: "Isi S&K",
+          area: 10,
+          value: u.tnc.join("\n"),
+          onChange: (v) => p("tnc")(v.split("\n")),
+          hint: "Tulis bebas, tampil persis seperti yang diketik. Baris kosong jadi jarak, *teks* jadi tebal.",
+        }),
       ),
       a.createElement(
         Xt,
@@ -9270,6 +9289,193 @@ update public.store_settings set config = $json${\n\
 notify pgrst, 'reload schema';\n\
 -- Selesai. Kembali ke dashboard admin, lalu tekan \"Coba lagi\".\n\
 ";
+const KIcoBulan = pa("Moon", [["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" }]]), KIcoMatahari = pa("Sun", [["circle", { cx: 12, cy: 12, r: 4 }], ["path", { d: "M12 2v2M12 20v2M4.9 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M6.300 17.700l-1.400 1.400M19.100 4.900l-1.400 1.400" }]]), KIcoLampu = pa("Lightbulb", [["path", { d: "M15 14c.2-1 .7-1.700 1.500-2.500 1-.9 1.500-2.200 1.500-3.500A6 6 0 0 0 6 8c0 1 .2 2.200 1.500 3.500.7.7 1.300 1.500 1.500 2.500" }], ["path", { d: "M9 18h6M10 22h4" }]]), KIcoMenu = pa("Menu", [["path", { d: "M4 6h16M4 12h16M4 18h16" }]]), KIcoLipat = pa("PanelLeft", [["rect", { x: 3, y: 3, width: 18, height: 18, rx: 3 }], ["path", { d: "M9 3v18" }]]);
+const Kx = { pe, je, bn, ic, mc, qt, zc, nh, kf, be, yt, hl, mr, fl };
+const KGelap = () => document.documentElement.classList.contains("gelap");
+function KUbahTema(gelap) {
+  document.documentElement.classList.toggle("gelap", gelap);
+  Ke.set("keivory_tema", gelap ? "gelap" : "terang");
+  window.dispatchEvent(new Event("kei-tema"));
+}
+function KPakaiTema() {
+  const [g, setG] = a.useState(KGelap);
+  a.useEffect(() => {
+    const f = () => setG(KGelap());
+    window.addEventListener("kei-tema", f);
+    return () => window.removeEventListener("kei-tema", f);
+  }, []);
+  a.useEffect(() => {
+    const m = document.querySelector('meta[name="theme-color"]');
+    m && m.setAttribute("content", g ? "#1d1526" : "#F9A8D4");
+  }, [g]);
+  return g;
+}
+function KTombolTema({ jenis = "ikon", className = "" }) {
+  const g = KPakaiTema(), Ikon = g ? KIcoMatahari : KIcoBulan;
+  if (jenis === "baris")
+    return a.createElement("div", { className: "k-row" }, a.createElement("span", { className: "bg-pink" }, a.createElement(Ikon, { size: 18, strokeWidth: 2.5 })), a.createElement("span", { className: "min-w-0 flex-1" }, a.createElement("b", null, "Mode gelap"), a.createElement("small", null, g ? "Sedang aktif, nyaman untuk malam hari" : "Ganti ke tampilan gelap")), a.createElement(Kx.fl, { label: "Mode gelap", on: g, onChange: () => KUbahTema(!g) }));
+  return a.createElement("button", { className: `btn btn-line ${jenis === "ikon" ? "btn-icon" : ""} ${className}`, "aria-label": jenis === "ikon" ? g ? "Ganti ke mode terang" : "Ganti ke mode gelap" : void 0, onClick: () => KUbahTema(!g) }, a.createElement(Ikon, { size: 19, strokeWidth: 2.6 }), jenis !== "ikon" && (g ? " Mode terang" : " Mode gelap"));
+}
+const KBebas = ({ teks, className = "" }) => a.createElement("div", { className: `k-bebas wrap ${className}` }, String(teks || "").replace(/\r/g, "").trim().split("\n").map((x, i) => x.trim() ? a.createElement("p", { key: i }, a.createElement(KTeks, { t: x })) : a.createElement("span", { key: i, className: "sela" })));
+const KRapi = (t) => String(t || "").replace(/\r/g, "").replace(/[ \t]+$/gm, "").replace(/^\n+|\s+$/g, "");
+const KKatHelper = ["Problem & Solusi", "Tips & Trik", "Info"];
+const KTayang = (cfg) => ((cfg.helper || {}).artikel || []).filter((x) => x.tayang && String(x.judul || "").trim());
+const KHelperProduk = (cfg, id) => KTayang(cfg).filter((x) => x.produk && String(x.produk) === String(id));
+const KFotoArtikel = (x) => [
+  ...Ne(x.gambar) ? [{ foto: x.gambar, caption: x.judul }] : [],
+  ...(x.isi || []).filter((b) => Ne(b.foto)).map((b) => ({ foto: b.foto, caption: b.ket || b.masalah || "" }))
+];
+function KIsiHelper({ artikel: x, produk }) {
+  const [buka, setBuka] = a.useState(() => ({ [((x.isi || []).find((b) => b.t === "solusi") || {}).k]: true })), [foto, setFoto] = a.useState(-1);
+  const galeri = KFotoArtikel(x), lihat = (u) => setFoto(galeri.findIndex((g) => g.foto === u));
+  const gambar = (src, ket, k) => Ne(src) ? a.createElement("figure", { key: k, className: "k-hfoto" }, a.createElement("button", { onClick: () => lihat(src), "aria-label": `Perbesar foto${ket ? `: ${ket}` : ""}` }, a.createElement("img", { src: Ne(src), alt: ket || "", loading: "lazy", referrerPolicy: "no-referrer" })), ket && a.createElement("figcaption", { className: "wrap" }, ket)) : null;
+  return a.createElement("div", { className: "k-artikel" }, a.createElement("p", { className: "flex flex-wrap gap-2" }, x.kategori && a.createElement("span", { className: "chip" }, x.kategori), produk && a.createElement("span", { className: "chip chip-blue" }, produk.nama)), a.createElement("h1", { className: "wrap k-hjudul" }, x.judul), x.ringkas && a.createElement("p", { className: "wrap whitespace-pre-line text-muted" }, x.ringkas), x.ubah && a.createElement("p", { className: "text-[13px] text-muted" }, "Diperbarui ", fn(x.ubah)), gambar(x.gambar), (x.isi || []).map((b) => b.t === "judul" ? a.createElement("h2", { key: b.k, className: "wrap k-hsub" }, b.teks) : b.t === "foto" ? gambar(b.foto, b.ket, b.k) : b.t === "tips" ? a.createElement("div", { key: b.k, className: "k-htips" }, a.createElement(KIcoLampu, { size: 20, strokeWidth: 2.5 }), a.createElement(KBebas, { teks: b.teks })) : b.t === "solusi" ? a.createElement("div", { key: b.k, className: `k-acc ${buka[b.k] ? "on" : ""}` }, a.createElement("button", { "aria-expanded": !!buka[b.k], onClick: () => setBuka({ ...buka, [b.k]: !buka[b.k] }) }, a.createElement("span", { className: "wrap min-w-0 flex-1" }, b.masalah), a.createElement(Kx.ic, { size: 20, strokeWidth: 3 })), buka[b.k] && a.createElement("div", { className: "k-hsolusi" }, a.createElement(KBebas, { teks: b.solusi }), gambar(b.foto))) : a.createElement(KBebas, { key: b.k, teks: b.teks })), foto >= 0 && a.createElement(KLihat, { items: galeri, at: foto, onClose: () => setFoto(-1), onMove: (p) => setFoto((g) => (g + p + galeri.length) % galeri.length) }));
+}
+function KHelper({ cfg, view, go, state, products }) {
+  const semua = KTayang(cfg), id = view.id || "", pid = id.startsWith("produk-") ? id.slice(7) : "", x = id && !pid && semua.find((y) => y.id === id);
+  const [q, setQ] = a.useState(""), [kat, setKat] = a.useState("");
+  const produk = (y) => y.produk && products.find((p) => String(p.id) === String(y.produk));
+  if (id && !pid) return a.createElement(Kx.pe, { title: ve(cfg, "judul_helper"), blue: true, className: "mt-3 px-4 pb-6 pt-9 sm:px-8" }, a.createElement("button", { className: "k-link k-hbalik", onClick: () => go("helper") }, a.createElement(KiKiri, { size: 18, strokeWidth: 3 }), " Semua panduan"), x ? a.createElement(a.Fragment, null, a.createElement(KIsiHelper, { key: x.id, artikel: x, produk: produk(x) }), a.createElement("div", { className: "k-hkaki" }, a.createElement("p", { className: "font-cute text-lg font-extrabold" }, "Masih ada kendala?"), a.createElement("p", { className: "text-sm text-muted" }, "Admin siap bantu di jam aktif."), a.createElement("div", { className: "mt-3 grid grid-cols-2 gap-3" }, a.createElement("button", { className: "btn btn-line btn-sm", onClick: () => KSalin(window.location.href, "Link panduan tersalin") }, a.createElement(Wa, { size: 16, strokeWidth: 2.8 }), " Salin link"), a.createElement(Kx.nh, { cfg, className: "btn-sm" })))) : state === "load" ? a.createElement(KLoad, null) : a.createElement(KKosong, null, "Panduan ini sudah tidak tersedia."));
+  const kats = [...new Set(semua.map((y) => y.kategori).filter(Boolean))], k = q.trim().toLowerCase(), aktif = kats.includes(kat) ? kat : "";
+  const teksnya = (y) => [y.judul, y.ringkas, y.kategori, (produk(y) || {}).nama, ...(y.isi || []).flatMap((b) => [b.teks, b.masalah, b.solusi, b.ket])].join(" ").toLowerCase();
+  const hasil = semua.filter((y) => (!pid || String(y.produk) === pid) && (!aktif || y.kategori === aktif) && (!k || teksnya(y).includes(k))), pp = pid && products.find((p) => String(p.id) === pid);
+  return a.createElement(Kx.pe, { title: ve(cfg, "judul_helper"), blue: true, className: "mt-3 px-4 pb-6 pt-9 sm:px-6", sticker: a.createElement(Kx.je, { v: "star", className: "peek absolute -top-10 right-5 w-16" }) }, a.createElement("p", { className: "wrap mx-auto mb-4 max-w-md text-center text-sm text-muted" }, ve(cfg, "helper_desc")), semua.length > 0 && a.createElement("label", { className: "relative block" }, a.createElement(Ri, { size: 18, className: "absolute left-4 top-1/2 -translate-y-1/2 text-muted" }), a.createElement("input", { className: "field", style: { paddingLeft: 44 }, placeholder: ve(cfg, "helper_cari"), "aria-label": "Cari panduan", value: q, onChange: (e) => setQ(e.target.value) })), (kats.length > 1 || pid) && a.createElement("div", { className: "k-hchips" }, pid && a.createElement("button", { className: "k-tab on", onClick: () => go("helper") }, pp ? pp.nama : "Produk ini", " ", a.createElement(Kx.mc, { size: 14, strokeWidth: 3 })), kats.length > 1 && ["", ...kats].map((y) => a.createElement("button", { key: y, "aria-pressed": aktif === y, className: `k-tab ${aktif === y ? "on" : ""}`, onClick: () => setKat(y) }, y || "Semua"))), hasil.length ? a.createElement("div", { className: "k-hdaftar" }, hasil.map((y) => a.createElement("button", { key: y.id, className: "k-hkartu", onClick: () => go(`helper/${y.id}`) }, Ne(y.gambar) ? a.createElement("img", { src: Ne(y.gambar), alt: "", loading: "lazy", referrerPolicy: "no-referrer" }) : produk(y) ? a.createElement(Kx.bn, { src: produk(y).gambar, kategori: produk(y).kategori, className: "ikon" }) : a.createElement("span", { className: "ikon lampu" }, a.createElement(KIcoLampu, { size: 26, strokeWidth: 2.4 })), a.createElement("span", { className: "min-w-0 flex-1" }, a.createElement("small", { className: "wrap" }, [y.kategori, (produk(y) || {}).nama].filter(Boolean).join(" · ")), a.createElement("b", { className: "wrap" }, y.judul), y.ringkas && a.createElement("span", { className: "wrap ringkas" }, y.ringkas)), a.createElement(Jf, { size: 18, strokeWidth: 3 })))) : state === "load" ? a.createElement(Yc, null) : a.createElement(KKosong, { v: "star" }, semua.length ? "Belum ada panduan yang cocok. Coba kata lain ya." : "Panduan akan segera hadir di sini."));
+}
+const KBlok = {
+  teks: ["Teks", { teks: "" }],
+  solusi: ["Problem & solusi", { masalah: "", solusi: "", foto: "" }],
+  judul: ["Subjudul", { teks: "" }],
+  tips: ["Kotak tips", { teks: "" }],
+  foto: ["Foto", { foto: "", ket: "" }]
+};
+const KBlokBaru = (t, isi) => ({ k: Ua(8), t, ...KBlok[t][1], ...isi });
+const KArtikelBaru = (isi) => ({ id: Ua(8).toLowerCase(), judul: "", kategori: KKatHelper[0], produk: "", ringkas: "", gambar: "", tayang: false, ubah: (new Date()).toISOString(), isi: [], ...isi });
+const KContohHelper = () => [
+  KArtikelBaru({
+    judul: "Contoh: Akun tidak bisa login",
+    ringkas: "Coba langkah ini dulu sebelum klaim garansi.",
+    isi: [
+      KBlokBaru("solusi", { masalah: "Muncul tulisan email atau password salah", solusi: "Salin email dan password langsung dari chat admin, jangan diketik ulang.\nPastikan tidak ada spasi di depan atau belakang.\n\nMasih gagal? Kirim *screenshot* pesan errornya ke admin ya." }),
+      KBlokBaru("solusi", { masalah: "Muncul batas perangkat atau layar penuh", solusi: "Keluarkan akun dari perangkat lain yang sudah tidak kamu pakai, tunggu beberapa menit, lalu coba lagi." }),
+      KBlokBaru("tips", { teks: "Jangan mengganti email, password, atau profil tanpa izin admin supaya garansi tetap aktif." })
+    ]
+  }),
+  KArtikelBaru({
+    judul: "Contoh: Cara kirim screenshot bukti login",
+    kategori: "Tips & Trik",
+    ringkas: "Supaya garansimu aktif.",
+    isi: [KBlokBaru("teks", { teks: "Setelah berhasil masuk, buka halaman profil atau akun di aplikasinya.\nAmbil screenshot yang memperlihatkan nama akun atau profilmu.\nKirim ke admin maksimal *1x24 jam* setelah pesanan diterima." })]
+  })
+];
+function KTombolFoto({ onFoto, children, banyak, className = "btn-line" }) {
+  const [s, setS] = a.useState("");
+  return a.createElement("label", { className: `btn btn-sm cursor-pointer ${className}` }, s ? a.createElement(Pc, { size: 16, className: "animate-spin" }) : a.createElement(Kx.kf, { size: 16, strokeWidth: 2.6 }), s || children, a.createElement("input", { type: "file", accept: "image/*", multiple: banyak, className: "sr-only", disabled: !!s, onChange: async (e) => {
+    const f = [...e.target.files];
+    e.target.value = "";
+    let n = 0;
+    for (const x of f) {
+      setS(f.length > 1 ? `Upload ${n + 1}/${f.length}` : "Upload...");
+      try {
+        onFoto(await Kc(x, "helper", "besar"));
+        n++;
+      } catch (g) {
+        ne(ir(g));
+      }
+    }
+    setS("");
+    n && ne("Foto terupload. Jangan lupa simpan ya!");
+  } }));
+}
+function KEditFoto({ label, value, onChange }) {
+  return a.createElement("div", null, a.createElement("span", { className: "label" }, label), Ne(value) && a.createElement("img", { className: "k-efoto", src: Ne(value), alt: "", referrerPolicy: "no-referrer" }), a.createElement("div", { className: "flex flex-wrap gap-2" }, a.createElement(KTombolFoto, { onFoto: onChange, className: "btn-blue" }, value ? "Ganti foto" : "Upload foto"), value && a.createElement("button", { type: "button", className: "btn btn-line btn-sm", onClick: () => onChange("") }, a.createElement(Nt, { size: 15 }), " Hapus foto")), a.createElement("input", { className: "field mt-2", type: "url", placeholder: "atau tempel link https://", "aria-label": `Link ${label}`, value: value || "", onChange: (e) => onChange(e.target.value) }));
+}
+const Kecil = ({ label, mati, onClick, children }) => a.createElement("button", { type: "button", className: "k-kecil", "aria-label": label, title: label, disabled: mati, onClick }, children);
+function KAdmHelper(i) {
+  const { u, sub, save } = dr(i, ["helper"]), art = a.useRef(), set = a.useRef(), [edit, setEdit] = a.useState(null), [lihat, setLihat] = a.useState(false);
+  const daftar = u.helper.artikel || [], x = daftar.find((y) => y.id === edit);
+  art.current = daftar;
+  set.current = sub("helper", "artikel");
+  const ganti = (n) => {
+    art.current = n;
+    set.current(n);
+  };
+  const ubah = (id, f) => ganti(art.current.map((y) => y.id === id ? { ...y, ...f(y), ubah: (new Date()).toISOString() } : y));
+  const isi = (k) => (v) => ubah(edit, () => ({ [k]: v }));
+  const blok = (k, f) => ubah(edit, (y) => ({ isi: y.isi.map((b) => b.k === k ? { ...b, ...f } : b) }));
+  const geser = (arr, n, d) => {
+    const r = [...arr];
+    [r[n], r[n + d]] = [r[n + d], r[n]];
+    return r;
+  };
+  const tambah = (t, v) => ubah(edit, (y) => ({ isi: [...y.isi, KBlokBaru(t, v)] }));
+  const pindah = (id) => {
+    setEdit(id);
+    setLihat(false);
+    window.scrollTo(0, 0);
+  };
+  const nama = (y) => (i.products.find((p) => String(p.id) === String(y.produk)) || {}).nama;
+  const simpan = async () => {
+    const n = art.current.map((y) => ({ ...Ba(y), isi: (y.isi || []).map((b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === "string" ? KRapi(v) : v]))).filter((b) => b.teks || b.foto || b.masalah || b.solusi) }));
+    n.forEach((y) => {
+      const j = y.judul || "Artikel tanpa judul";
+      if (!y.judul) throw new Error("Setiap artikel harus punya judul.");
+      es(y.gambar, `${j}: link foto sampul`);
+      y.isi.forEach((b) => {
+        es(b.foto, `${j}: link foto`);
+        if (b.t === "solusi" && (!b.masalah || !(b.solusi || b.foto))) throw new Error(`${j}: problem dan solusinya harus diisi dua-duanya.`);
+      });
+    });
+    const foto = (l) => (l || []).flatMap((y) => [y.gambar, ...(y.isi || []).map((b) => b.foto)]).filter(Boolean), lama = foto((i.cfg.helper || {}).artikel), baru = foto(n);
+    await save({ helper: { ...u.helper, artikel: n } });
+    for (const f of new Set(lama.filter((y) => !baru.includes(y)))) await Uc(f).catch(() => {
+    });
+  };
+  if (x) return a.createElement("div", { className: "space-y-6" }, a.createElement("div", { className: "flex flex-wrap items-center gap-2" }, a.createElement("button", { className: "btn btn-line btn-sm", onClick: () => pindah(null) }, a.createElement(KiKiri, { size: 17, strokeWidth: 3 }), " Daftar artikel"), a.createElement("button", { className: `btn btn-sm ml-auto ${lihat ? "" : "btn-blue"}`, onClick: () => setLihat(!lihat) }, lihat ? "Lanjut edit" : "Pratinjau")), lihat ? a.createElement("section", { className: "bento bento-blue px-4 pb-6 pt-4 sm:px-8" }, a.createElement(KIsiHelper, { artikel: x, produk: i.products.find((p) => String(p.id) === String(x.produk)) })) : a.createElement(a.Fragment, null, a.createElement("section", { className: "bento space-y-4 p-4 sm:p-6" }, a.createElement(Kx.hl, { label: "Tayangkan di toko", hint: x.tayang ? "Pembeli bisa membaca artikel ini setelah disimpan." : "Masih draf, pembeli belum bisa melihatnya.", on: !!x.tayang, onChange: isi("tayang") }), a.createElement(Kx.be, { label: "Judul", value: x.judul, onChange: isi("judul"), maxLength: 120, placeholder: "Netflix: solusi layar penuh" }), a.createElement("div", { className: "k-status" }, a.createElement(Kx.yt, { label: "Untuk produk" }, a.createElement("select", { className: "field", value: x.produk || "", onChange: (e) => isi("produk")(e.target.value) }, a.createElement("option", { value: "" }, "Umum (semua produk)"), i.products.map((p) => a.createElement("option", { key: p.id, value: p.id }, p.nama)))), a.createElement(Kx.yt, { label: "Kategori" }, a.createElement("input", { className: "field", list: "k-kat-helper", maxLength: 40, value: x.kategori || "", onChange: (e) => isi("kategori")(e.target.value) }), a.createElement("datalist", { id: "k-kat-helper" }, [...new Set([...KKatHelper, ...daftar.map((y) => y.kategori).filter(Boolean)])].map((y) => a.createElement("option", { key: y, value: y }))))), a.createElement(Kx.be, { label: "Ringkasan (opsional)", area: 2, value: x.ringkas, onChange: isi("ringkas"), maxLength: 240 }), a.createElement(KEditFoto, { label: "Foto sampul (opsional)", value: x.gambar, onChange: ((id) => (v) => ubah(id, () => ({ gambar: v })))(x.id) })), a.createElement("h2", { className: "px-1 text-lg" }, "Isi artikel"), x.isi.map((b, n) => {
+    const fotoBlok = ((id) => (v) => ubah(id, (y) => ({ isi: y.isi.map((z) => z.k === b.k ? { ...z, foto: v } : z) })))(x.id);
+    return a.createElement("section", { key: b.k, className: "bento k-blok" }, a.createElement("div", { className: "k-bkepala" }, a.createElement("b", null, KBlok[b.t][0]), a.createElement(Kecil, { label: "Naikkan", mati: !n, onClick: () => ubah(edit, (y) => ({ isi: geser(y.isi, n, -1) })) }, a.createElement(Kx.zc, { size: 17 })), a.createElement(Kecil, { label: "Turunkan", mati: n === x.isi.length - 1, onClick: () => ubah(edit, (y) => ({ isi: geser(y.isi, n, 1) })) }, a.createElement(Db, { size: 17 })), a.createElement(Kecil, { label: "Hapus bagian", onClick: () => ubah(edit, (y) => ({ isi: y.isi.filter((z) => z.k !== b.k) })) }, a.createElement(Nt, { size: 17 }))), a.createElement("div", { className: "space-y-3" }, b.t === "judul" && a.createElement("input", { className: "field", "aria-label": "Subjudul", placeholder: "Subjudul", maxLength: 120, value: b.teks, onChange: (e) => blok(b.k, { teks: e.target.value }) }), (b.t === "teks" || b.t === "tips") && a.createElement("textarea", { className: "field", rows: b.t === "tips" ? 3 : 6, "aria-label": KBlok[b.t][0], placeholder: "Tulis bebas di sini", maxLength: 6e3, value: b.teks, onChange: (e) => blok(b.k, { teks: e.target.value }) }), b.t === "solusi" && a.createElement(a.Fragment, null, a.createElement(Kx.be, { label: "Problem", value: b.masalah, onChange: (v) => blok(b.k, { masalah: v }), maxLength: 200, placeholder: "Muncul batas perangkat" }), a.createElement(Kx.be, { label: "Solusi", area: 5, value: b.solusi, onChange: (v) => blok(b.k, { solusi: v }), maxLength: 4e3, placeholder: "Langkah untuk mengatasinya" })), b.t === "foto" && a.createElement(Kx.be, { label: "Keterangan foto (opsional)", value: b.ket, onChange: (v) => blok(b.k, { ket: v }), maxLength: 200 }), (b.t === "foto" || b.t === "solusi") && a.createElement(KEditFoto, { label: b.t === "foto" ? "Foto" : "Foto solusi (opsional)", value: b.foto, onChange: fotoBlok })));
+  }), a.createElement("section", { className: "k-tambah" }, a.createElement("p", { className: "font-cute font-extrabold" }, "Tambah bagian"), a.createElement("div", { className: "flex flex-wrap gap-2" }, ["solusi", "teks", "judul", "tips"].map((t) => a.createElement("button", { key: t, className: "btn btn-line btn-sm", onClick: () => tambah(t) }, a.createElement(Kx.qt, { size: 15, strokeWidth: 3 }), " ", KBlok[t][0])), a.createElement(KTombolFoto, { banyak: true, onFoto: ((id) => (f) => ubah(id, (y) => ({ isi: [...y.isi, KBlokBaru("foto", { foto: f })] })))(x.id) }, "Foto (boleh banyak)")), a.createElement("p", { className: "hint" }, "Enter untuk baris baru, *teks* jadi tebal, dan link otomatis bisa diketuk."))), a.createElement(Kx.mr, { onClick: simpan }, "Simpan helper"));
+  return a.createElement("div", { className: "space-y-6" }, a.createElement("section", { className: "bento p-4 sm:p-6" }, a.createElement("p", { className: "text-muted" }, "Tempat menulis problem dan solusi tiap produk, tips, atau info lain. Menu Helper muncul di toko begitu ada satu artikel yang tayang."), a.createElement("div", { className: "mt-4 flex flex-wrap gap-2" }, a.createElement("button", { className: "btn flex-1", onClick: () => {
+    const y = KArtikelBaru({ isi: [KBlokBaru("solusi")] });
+    ganti([y, ...art.current]);
+    pindah(y.id);
+  } }, a.createElement(Kx.qt, { size: 18, strokeWidth: 3 }), " Artikel baru"), !daftar.length && a.createElement("button", { className: "btn btn-blue flex-1", onClick: () => (ganti(KContohHelper()), ne("Contoh ditambahkan sebagai draf")) }, "Pakai contoh"))), daftar.length ? a.createElement("div", { className: "space-y-3" }, daftar.map((y, n) => a.createElement("article", { key: y.id, className: "bento k-hadm" }, a.createElement("div", { className: "min-w-0 flex-1" }, a.createElement("h3", { className: "wrap text-lg" }, y.judul || "Tanpa judul"), a.createElement("p", { className: "wrap text-sm text-muted" }, [y.kategori, nama(y) || "Umum", `${y.isi.length} bagian`].filter(Boolean).join(" · ")), a.createElement("span", { className: `chip mt-1 ${y.tayang ? "chip-blue" : "chip-off"}` }, y.tayang ? "Tayang" : "Draf")), a.createElement("div", { className: "aksi" }, a.createElement("button", { className: "btn btn-sm", onClick: () => pindah(y.id) }, a.createElement(Mc, { size: 15, strokeWidth: 2.8 }), " Edit"), a.createElement(Kecil, { label: "Naikkan", mati: !n, onClick: () => ganti(geser(art.current, n, -1)) }, a.createElement(Kx.zc, { size: 17 })), a.createElement(Kecil, { label: "Turunkan", mati: n === daftar.length - 1, onClick: () => ganti(geser(art.current, n, 1)) }, a.createElement(Db, { size: 17 })), a.createElement(Kecil, { label: `Hapus ${y.judul || "artikel"}`, onClick: async () => {
+    await He({ title: "Hapus artikel ini?", text: `${y.judul || "Artikel tanpa judul"} dihapus begitu kamu menekan Simpan helper.`, ok: "Hapus" }) && ganti(art.current.filter((z) => z.id !== y.id));
+  } }, a.createElement(Nt, { size: 17 })))))) : a.createElement(KKosong, { v: "star" }, "Belum ada artikel. Mulai dari artikel baru atau pakai contoh."), a.createElement(Kx.mr, { onClick: simpan }, "Simpan helper"));
+}
+const KGrup = [
+  ["Pesanan", ["riwayat", "chat", "wording", "receipt"]],
+  ["Produk & Pelanggan", ["katalog", "reseller", "loyalty", "review"]],
+  ["Isi Toko", ["banner", "gacha", "testi", "helper", "faq"]],
+  ["Pengaturan", ["teks", "toko"]]
+];
+function KRangka({ aktif, go, keluar, notif, email, cfg, dirty, children }) {
+  const [buka, setBuka] = a.useState(false), [lipat, setLipat] = a.useState(() => Ke.get("keivory_sidebar_lipat", false)), tutup = a.useRef(), menu = a.useRef();
+  const [, judul] = _h.find((x) => x[0] === aktif), grup = KGrup.find((g) => g[1].includes(aktif))[0], jumlah = { chat: notif.chat, riwayat: notif.order };
+  const sempit = !Yf();
+  a.useEffect(() => {
+    sempit || setBuka(false);
+  }, [sempit]);
+  a.useEffect(() => {
+    if (!buka) return;
+    const f = (e) => e.key === "Escape" && setBuka(false);
+    document.documentElement.style.overflow = "hidden";
+    document.addEventListener("keydown", f);
+    tutup.current && tutup.current.focus({ preventScroll: true });
+    return () => {
+      document.documentElement.style.overflow = "";
+      document.removeEventListener("keydown", f);
+      setTimeout(() => menu.current && menu.current.focus({ preventScroll: true }), 0);
+    };
+  }, [buka]);
+  const total = notif.chat + notif.order, ganti = () => (Ke.set("keivory_sidebar_lipat", !lipat), setLipat(!lipat));
+  return a.createElement("div", { className: `k-panel ${lipat ? "lipat" : ""} ${buka ? "buka" : ""}`, "data-admin": true }, buka && a.createElement("div", { className: "k-tirai", onClick: () => setBuka(false) }), a.createElement("aside", { className: "k-side", "aria-label": "Sidebar admin" }, a.createElement("div", { className: "k-side-atas" }, a.createElement(Kx.je, { v: "cloud", className: "maskot" }), a.createElement("div", { className: "teks min-w-0 flex-1" }, a.createElement("p", { className: "font-logo" }, cfg.nama_toko), a.createElement("p", { className: "sub" }, "dashboard admin")), a.createElement("button", { ref: tutup, className: "k-kecil k-hp", "aria-label": "Tutup menu", onClick: () => setBuka(false) }, a.createElement(Kx.mc, { size: 20, strokeWidth: 3 }))), a.createElement("nav", { "aria-label": "Menu admin" }, KGrup.map(([g, isi]) => a.createElement("div", { key: g, className: "k-grup", role: "group", "aria-label": g }, a.createElement("p", { className: "teks" }, g), isi.map((id) => {
+    const [, nama, Ikon] = _h.find((x) => x[0] === id), n = jumlah[id] || 0;
+    return a.createElement("button", { key: id, className: aktif === id ? "on" : "", "aria-current": aktif === id ? "page" : void 0, "aria-label": n ? `${nama}, ${n} baru` : nama, title: lipat && !sempit ? nama : void 0, onClick: () => {
+      setBuka(false);
+      aktif !== id && go(id);
+    } }, a.createElement(Ikon, { size: 19, strokeWidth: 2.4 }), a.createElement("span", { className: "teks" }, nama), n > 0 && a.createElement("span", { className: "k-lencana" }, n > 99 ? "99+" : n));
+  })))), a.createElement("div", { className: "k-side-bawah" }, a.createElement("a", { href: ol, title: "Lihat toko", "aria-label": "Lihat toko" }, a.createElement(Oc, { size: 18 }), a.createElement("span", { className: "teks" }, "Lihat toko")), a.createElement("button", { onClick: keluar, title: "Keluar", "aria-label": "Keluar" }, a.createElement(Fc, { size: 18 }), a.createElement("span", { className: "teks" }, "Keluar")), a.createElement("button", { className: "k-pc", onClick: ganti, "aria-expanded": !lipat, "aria-label": lipat ? "Lebarkan sidebar" : "Ciutkan sidebar", title: lipat ? "Lebarkan sidebar" : void 0 }, a.createElement(KIcoLipat, { size: 18, strokeWidth: 2.2 }), a.createElement("span", { className: "teks" }, "Ciutkan")), a.createElement("p", { className: "teks email" }, email))), a.createElement("div", { className: "k-isi-admin", ref: (e) => e && (buka ? e.setAttribute("inert", "") : e.removeAttribute("inert")) }, a.createElement("header", { className: "k-atas" }, a.createElement("button", { ref: menu, className: "btn btn-line btn-icon k-hp relative", "aria-label": `Buka menu${total ? `, ${total} notifikasi` : ""}`, "aria-expanded": buka, onClick: () => setBuka(true) }, a.createElement(KIcoMenu, { size: 21, strokeWidth: 2.8 }), total > 0 && a.createElement("span", { className: "k-lencana" }, total > 99 ? "99+" : total)), a.createElement("div", { className: "min-w-0 flex-1" }, grup !== judul && a.createElement("p", null, grup), a.createElement("h1", { className: "truncate" }, judul)), dirty && a.createElement("span", { className: "k-st kuning" }, "Belum disimpan")), a.createElement("main", { className: "min-w-0" }, children)));
+}
 const _h = [
   ["katalog", "Katalog & S&K", uk],
   ["riwayat", "Riwayat Transaksi", tk],
@@ -9277,6 +9483,7 @@ const _h = [
   ["banner", "Hero Banner", Hf],
   ["gacha", "Promo & Gacha", Vf],
   ["testi", "Galeri Testi", kp],
+  ["helper", "Halaman Helper", KIcoLampu],
   ["faq", "FAQ & Warranty", Qc],
   ["wording", "Wording CS", wp],
   ["receipt", "Receipt", xp],
@@ -9369,74 +9576,8 @@ function sv() {
   }
   const M = { ...m, cfg: m.cfg || cl, setData: h, reload: x, order: v, setOrder: y, go: C, setDirty: w, dirty: b, notif };
   return a.createElement(
-    "div",
-    {
-      className: "safe-t mx-auto grid max-w-[1260px] gap-6 px-4 pb-24 pt-4 sm:px-6 lg:gap-8 lg:pt-8",
-      "data-admin": !0,
-      style: { gridTemplateColumns: "minmax(0,1fr)" },
-    },
-    a.createElement(
-      "aside",
-      null,
-      a.createElement(
-        "div",
-        { className: "flex items-center gap-3 lg:block lg:text-center" },
-        a.createElement(je, { v: "cloud", className: "w-[92px] flex-none lg:mx-auto lg:w-[170px]" }),
-        a.createElement(
-          "div",
-          { className: "min-w-0 flex-1" },
-          a.createElement("p", { className: "font-logo text-[30px] leading-[.9] lg:text-[42px]" }, M.cfg.nama_toko),
-          a.createElement("p", { className: "truncate font-cute text-sm font-bold text-berry lg:mt-1" }, "dashboard admin"),
-        ),
-        a.createElement(
-          "div",
-          { className: "flex gap-2 lg:hidden" },
-          a.createElement("a", { className: "btn btn-blue btn-icon", href: ol, "aria-label": "Lihat toko" }, a.createElement(Oc, { size: 19 })),
-          a.createElement("button", { className: "btn btn-line btn-icon", "aria-label": "Keluar", onClick: N }, a.createElement(Fc, { size: 18 })),
-        ),
-      ),
-      a.createElement("div", { className: "mx-auto mt-5 hidden w-36 lg:block" }, a.createElement(Rf, null)),
-      a.createElement(
-        "nav",
-        {
-          "aria-label": "Menu admin",
-          className:
-            "no-bar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-5 lg:block lg:space-y-1.5 lg:overflow-visible lg:px-0",
-        },
-        _h.map(([O, U, ie], T) =>
-          a.createElement(
-            "button",
-            {
-              key: O,
-              onClick: () => C(O),
-              "aria-current": c === O ? "page" : void 0,
-              className: `flex flex-none items-center gap-2.5 whitespace-nowrap rounded-full border-2 px-3.5 font-cute text-[16px] font-bold lg:w-full lg:px-2.5 ${c === O ? "border-pink-mid bg-pink" : "border-pink-line bg-milk lg:border-transparent lg:bg-transparent lg:hover:bg-milk"}`,
-              style: { minHeight: 46 },
-            },
-            a.createElement(
-              "span",
-              {
-                className: `flex items-center justify-center rounded-full lg:h-9 lg:w-9 ${c === O ? "lg:bg-milk" : T % 2 ? "lg:bg-baby-soft" : "lg:bg-pink-soft"}`,
-              },
-              a.createElement(ie, { size: 18, strokeWidth: 2.5 }),
-            ),
-            U,
-            O === "chat" && notif.chat > 0 && a.createElement("span", { className: "k-lencana ml-auto", "aria-label": `${notif.chat} pesan belum dibaca` }, notif.chat),
-            O === "riwayat" && notif.order > 0 && a.createElement("span", { className: "k-lencana ml-auto", "aria-label": `${notif.order} menunggu verifikasi` }, notif.order),
-          ),
-        ),
-      ),
-      a.createElement(
-        "div",
-        { className: "mt-5 hidden space-y-2.5 lg:block" },
-        a.createElement("a", { className: "btn btn-blue w-full", href: ol }, a.createElement(Oc, { size: 18 }), " Lihat toko"),
-        a.createElement("button", { className: "btn btn-line w-full", onClick: N }, a.createElement(Fc, { size: 17 }), " Keluar"),
-        a.createElement("p", { className: "truncate text-center text-xs text-muted" }, i.email),
-      ),
-    ),
-    a.createElement(
-      "main",
-      { className: "min-w-0 pt-3" },
+    KRangka,
+    { aktif: c, go: C, keluar: N, notif, email: i.email, cfg: M.cfg, dirty: b },
       c === "katalog" && a.createElement(U1, { ...M }),
       c === "banner" && a.createElement(x1, { ...M }),
       c === "gacha" && a.createElement(_1, { ...M }),
@@ -9450,8 +9591,8 @@ function sv() {
       c === "review" && a.createElement(lv, { ...M }),
       c === "riwayat" && a.createElement(KRiwayat, { ...M }),
       c === "chat" && a.createElement(KAdmChat, { ...M }),
+      c === "helper" && a.createElement(KAdmHelper, { ...M }),
       c === "toko" && a.createElement(M1, { ...M }),
-    ),
   );
 }
 const bl = ({ children: i }) =>
@@ -9906,9 +10047,384 @@ nav.sticky[aria-label="Menu utama"]{-webkit-backdrop-filter:blur(14px);backdrop-
 .k-aksi .btn{padding-left:8px;padding-right:8px}
 .k-mati{opacity:.45;pointer-events:none}
 @media print{.k-chatbtn{display:none}}
-nav[aria-label="Menu admin"] button{position:relative}
-nav[aria-label="Menu admin"] button>span:first-child{flex:none}
-@media (min-width:1024px){.k-lencana{position:absolute;left:28px;top:-1px;border:2px solid #fffdfe;height:23px;line-height:19px;padding:0 5px}}
+
+/* ===== Keivory 3.1: S&K bebas, helper, sidebar admin ===== */
+.k-bebas p{font-size:15px;line-height:1.55}
+.k-bebas p+p{margin-top:.5em}
+.k-bebas .sela{display:block;height:.75em}
+.k-bebas a{text-decoration:underline;font-weight:800;color:#a8356a}
+.k-bebas b{font-weight:800}
+.k-tema-tumpuk{display:flex;flex:none;flex-direction:column;gap:9px}
+
+.k-hbalik{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px -4px}
+.k-hchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.k-hdaftar{display:grid;gap:10px;margin-top:16px}
+.k-hkartu{display:flex;width:100%;min-width:0;align-items:center;gap:13px;border-radius:20px;border:2px solid #d4e8fc;background:#fffdfe;padding:10px 12px 10px 10px;text-align:left;transition:border-color .15s}
+.k-hkartu:hover{border-color:#f7a8c4}
+.k-hkartu>img,.k-hkartu>.ikon{flex:none;width:76px;height:76px;border-radius:15px;object-fit:cover;background:#fbe6ee}
+.k-hkartu>.lampu{display:flex;align-items:center;justify-content:center;background:#ffefc4}
+.k-hkartu>svg{flex:none}
+.k-hkartu small{display:block;font-size:12.5px;font-weight:800;color:#a8356a}
+.k-hkartu b{display:block;font:800 16px/1.25 Grandstander Variable,system-ui,sans-serif}
+.k-hkartu .ringkas{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:13.5px;line-height:1.35;color:#6d637a}
+.k-artikel>*+*{margin-top:14px}
+.k-hjudul{font-size:25px;line-height:1.18;text-wrap:balance}
+.k-artikel>.k-hsub{margin-top:26px;font-size:19px}
+.k-hfoto button{display:block;width:100%;cursor:zoom-in}
+.k-hfoto img{width:auto;max-width:100%;max-height:520px;margin:0 auto;border-radius:18px;border:2px solid #f5d5e3;background:#fbe6ee}
+.k-hfoto figcaption{margin-top:6px;text-align:center;font-size:13.5px;color:#6d637a}
+.k-htips{display:flex;gap:11px;border-radius:18px;background:#ffefc4;padding:13px 15px}
+.k-htips>svg{flex:none;margin-top:1px}
+.k-hsolusi{padding:0 16px 16px}
+.k-acc .k-hsolusi p{padding:0}
+.k-hsolusi .k-hfoto{margin-top:12px}
+.k-hkaki{margin-top:26px;border-radius:20px;background:#ffe9f1;padding:16px;text-align:center}
+.k-panduan{display:flex;width:100%;align-items:center;gap:10px;margin-top:14px;border-radius:16px;background:#ffefc4;padding:10px 14px;min-height:48px;text-align:left;font-weight:800;line-height:1.3}
+.k-panduan svg{flex:none}
+
+/* editor helper */
+.k-kecil{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;color:#6d637a}
+.k-kecil:hover{background:#ffe9f1;color:#3b3048}
+.k-kecil:disabled{opacity:.3;background:none}
+.k-blok{padding:8px 14px 16px}
+.k-bkepala{display:flex;align-items:center;margin-bottom:4px}
+.k-bkepala b{flex:1;font:800 15px/1.2 Grandstander Variable,system-ui,sans-serif;color:#a8356a}
+.k-efoto{max-height:220px;border-radius:14px;border:2px solid #f5d5e3;margin-bottom:9px}
+.k-tambah{display:grid;gap:10px;border-radius:22px;border:2.5px dashed #f7a8c4;padding:15px}
+.k-hadm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px}
+.k-hadm .aksi{display:flex;align-items:center;gap:2px;margin-left:auto}
+.k-hadm>div:first-child{flex-basis:220px}
+
+/* sidebar admin */
+.k-panel{--sisi:258px}
+.k-side{position:fixed;z-index:55;left:0;top:0;bottom:0;display:flex;flex-direction:column;width:min(292px,86vw);background:#fffdfe;border-right:2px solid #f5d5e3;padding-top:env(safe-area-inset-top,0px);visibility:hidden;transform:translateX(-102%);transition:transform .24s cubic-bezier(.3,.8,.3,1),visibility 0s .24s}
+.buka>.k-side{visibility:visible;transform:none;transition:transform .24s cubic-bezier(.3,.8,.3,1)}
+.k-tirai{position:fixed;inset:0;z-index:54;background:rgba(59,48,72,.45);animation:kveil .2s}
+.k-side-atas{display:flex;align-items:center;gap:10px;padding:14px 10px 12px 14px}
+.k-side-atas .maskot{flex:none;width:58px}
+.k-side-atas .font-logo{font-size:25px;line-height:.92}
+.k-side-atas .sub{font:700 13px/1.3 Grandstander Variable,system-ui,sans-serif;color:#a8356a}
+.k-side nav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 14px;scrollbar-width:thin;scrollbar-color:#f5d5e3 transparent}
+.k-grup+.k-grup{margin-top:14px}
+.k-grup>p{padding:0 12px 4px;font-size:12.5px;font-weight:800;color:#6d637a}
+.k-grup>button,.k-side-bawah>a,.k-side-bawah>button{position:relative;display:flex;width:100%;align-items:center;gap:12px;min-height:44px;border-radius:14px;padding:3px 12px;text-align:left;font:700 15.5px/1.2 Grandstander Variable,system-ui,sans-serif}
+.k-grup>button .teks{flex:1;min-width:0}
+.k-side svg{flex:none}
+.k-grup>button:hover,.k-side-bawah>a:hover,.k-side-bawah>button:hover{background:#ffe9f1}
+.k-grup>button.on{background:#ffafcc;font-weight:800}
+.k-side-bawah{border-top:2px solid #f5d5e3;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.k-side-bawah{display:flex;flex-wrap:wrap;gap:2px}
+.k-side-bawah>a,.k-side-bawah>button{flex:1 1 0;flex-direction:column;justify-content:center;gap:4px;min-height:52px;padding:6px 2px 4px;font-size:12.5px;text-align:center}
+.k-side-bawah .email{flex:1 0 100%;order:-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 12px 2px;font-size:12px;color:#6d637a}
+.k-pc{display:none!important}
+.k-isi-admin{padding:0 16px 96px}
+.k-atas{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;margin:0 -16px 26px;padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px;background:#fff5f8f2;border-bottom:2px solid #f5d5e3;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.k-atas p{font-size:12.5px;line-height:1.2;font-weight:800;color:#a8356a}
+.k-atas h1{font-size:20px;line-height:1.25}
+.k-atas .k-lencana{position:absolute;top:-7px;right:-7px;border:2px solid #fffdfe;height:24px;line-height:20px}
+@media (min-width:640px){.k-isi-admin{padding-left:24px;padding-right:24px}.k-atas{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}}
+@media (max-width:1023px){.k-panel .k-pratinjau{top:calc(64px + env(safe-area-inset-top,0px))}.k-atas .k-st{padding:4px 9px 3px;font-size:11.5px}}
+@media (min-width:1024px){
+.k-side{width:var(--sisi);visibility:visible;transform:none;transition:width .2s}
+.k-tirai,.k-hp{display:none!important}.k-pc{display:flex!important}
+.k-isi-admin{margin-left:var(--sisi);max-width:1240px;padding:0 34px 90px;transition:margin .2s}
+.k-atas{position:static;margin:0 0 30px;padding:26px 0 0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.k-atas h1{font-size:30px}.k-atas p{font-size:14px}
+.k-grup>button{min-height:36px;font-size:15px}.k-grup+.k-grup{margin-top:10px}.k-side-atas{padding-bottom:8px}
+.lipat{--sisi:76px}
+.lipat .teks{display:none}
+.lipat .k-side-atas{justify-content:center;padding:14px 6px}
+.lipat .k-side-atas .maskot{width:52px}
+.lipat .k-grup>button,.lipat .k-side-bawah>a,.lipat .k-side-bawah>button{justify-content:center;padding:3px 0}
+.lipat .k-side-bawah{flex-direction:column}.lipat .k-side-bawah>a,.lipat .k-side-bawah>button{flex:none;min-height:38px}
+.lipat .k-grup+.k-grup{margin-top:8px;padding-top:8px;border-top:2px solid #f5d5e3}
+.lipat .k-lencana{position:absolute;top:1px;right:1px;min-width:19px;height:19px;padding:0 4px;font-size:10.5px;line-height:19px}
+}
+@media (min-width:1500px){.k-isi-admin{margin-right:auto}}
+@media print{.k-side,.k-atas{display:none!important}.k-isi-admin{margin:0;padding:0}}
+.k-pcuplik{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ===== Mode gelap (diturunkan dari warna terang di atas) ===== */
+:where(html.gelap) .bento{color:#f7ecf3}
+:where(html.gelap) .tab-pill.blue{color:#3b3048}
+:where(html.gelap) .btn-blue{color:#3b3048}
+:where(html.gelap) .btn-line{color:#f7ecf3}
+:where(html.gelap) .chip{color:#f7ecf3}
+:where(html.gelap) .chip-blue{color:#f7ecf3}
+:where(html.gelap) .sheet{color:#f7ecf3}
+:where(html.gelap) .bg-baby{color:#3b3048}
+:where(html.gelap) .bg-baby-soft{color:#f7ecf3}
+:where(html.gelap) .bg-milk{color:#f7ecf3}
+:where(html.gelap) .bg-pink{color:#3b3048}
+:where(html.gelap) .bg-pink-mid{color:#3b3048}
+:where(html.gelap) .bg-pink-soft{color:#f7ecf3}
+:where(html.gelap) .bg-white{color:#f7ecf3}
+:where(html.gelap) .bg-white\/95{color:#f7ecf3}
+:where(html.gelap) .skel{color:#f7ecf3}
+@media (min-width: 1024px){:where(html.gelap) .lg\:bg-baby-soft{color:#f7ecf3}}
+@media (min-width: 1024px){:where(html.gelap) .lg\:bg-milk{color:#f7ecf3}}
+@media (min-width: 1024px){:where(html.gelap) .lg\:bg-pink-soft{color:#f7ecf3}}
+:where(html.gelap) .kcard-badge{color:#3b3048}
+:where(html.gelap) .k-slide{color:#f7ecf3}
+:where(html.gelap) .k-slide.biru{color:#f7ecf3}
+:where(html.gelap) .k-slide.krem{color:#f7ecf3}
+:where(html.gelap) .k-slide-badges span{color:#f7ecf3}
+:where(html.gelap) .k-tab{color:#f7ecf3}
+:where(html.gelap) .k-tab.on{color:#3b3048}
+:where(html.gelap) .k-dock{color:#f7ecf3}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:where(html.gelap) .k-dock{color:#f7ecf3}}
+:where(html.gelap) .k-plus{color:#3b3048}
+:where(html.gelap) .k-fab-i{color:#f7ecf3}
+:where(html.gelap) .k-veil{color:#f7ecf3}
+:where(html.gelap) .k-soon{color:#f7ecf3}
+:where(html.gelap) .k-prizes li{color:#f7ecf3}
+:where(html.gelap) .k-prizes li.blue{color:#f7ecf3}
+:where(html.gelap) .k-code{color:#f7ecf3}
+:where(html.gelap) .k-promo{color:#f7ecf3}
+:where(html.gelap) .k-promo.blue{color:#f7ecf3}
+:where(html.gelap) .k-coupon{color:#f7ecf3}
+:where(html.gelap) .k-voucher{color:#f7ecf3}
+:where(html.gelap) .k-num{color:#f7ecf3}
+:where(html.gelap) .k-reward{color:#f7ecf3}
+:where(html.gelap) .k-reward.blue{color:#f7ecf3}
+:where(html.gelap) .k-reward.done{color:#f7ecf3}
+:where(html.gelap) .k-reward-n{color:#f7ecf3}
+:where(html.gelap) .k-testi button{color:#f7ecf3}
+:where(html.gelap) .k-testi img{color:#f7ecf3}
+:where(html.gelap) .k-acc{color:#f7ecf3}
+:where(html.gelap) .k-acc.on{color:#f7ecf3}
+:where(html.gelap) .k-vsnk{color:#f7ecf3}
+:where(html.gelap) .k-tgrid>div{color:#f7ecf3}
+:where(html.gelap) .k-tgrid img{color:#f7ecf3}
+:where(html.gelap) .k-dock{color:#f7ecf3}
+:where(html.gelap) .k-seg{color:#f7ecf3}
+:where(html.gelap) .k-seg .on{color:#f7ecf3}
+:where(html.gelap) .k-bentuk button{color:#f7ecf3}
+:where(html.gelap) .k-color{color:#f7ecf3}
+:where(html.gelap) .k-langkah i{color:#f7ecf3}
+:where(html.gelap) .k-metode{color:#f7ecf3}
+:where(html.gelap) .k-metode.on{color:#f7ecf3}
+:where(html.gelap) .k-unggah{color:#f7ecf3}
+:where(html.gelap) .k-akun{color:#f7ecf3}
+:where(html.gelap) .k-akun pre{color:#f7ecf3}
+:where(html.gelap) .k-ingat{color:#f7ecf3}
+:where(html.gelap) .k-pasang{color:#f7ecf3}
+:where(html.gelap) .k-chatbtn .bul{color:#3b3048}
+:where(html.gelap) .k-chatbtn .off i,:where(html.gelap) .k-aktif.off i{color:#3b3048}
+:where(html.gelap) .k-bub>div{color:#f7ecf3}
+:where(html.gelap) .k-bub.kanan>div{color:#f7ecf3}
+:where(html.gelap) .k-bub img{color:#f7ecf3}
+:where(html.gelap) .k-cepat .k-tab{color:#f7ecf3}
+:where(html.gelap) .k-orang{color:#f7ecf3}
+:where(html.gelap) .k-orang.on{color:#f7ecf3}
+:where(html.gelap) .k-orang .muka{color:#f7ecf3}
+:where(html.gelap) .k-orang:nth-child(even) .muka{color:#f7ecf3}
+:where(html.gelap) .k-pilih{color:#f7ecf3}
+:where(html.gelap) .k-ringkas div{color:#f7ecf3}
+:where(html.gelap) .k-ringkas .biru{color:#f7ecf3}
+:where(html.gelap) .k-isi{color:#f7ecf3}
+:where(html.gelap) .bento-blue .k-isi{color:#f7ecf3}
+:where(html.gelap) .k-hkartu{color:#f7ecf3}
+:where(html.gelap) .k-hkartu>img,:where(html.gelap) .k-hkartu>.ikon{color:#f7ecf3}
+:where(html.gelap) .k-hkartu>.lampu{color:#f7ecf3}
+:where(html.gelap) .k-hfoto img{color:#f7ecf3}
+:where(html.gelap) .k-htips{color:#f7ecf3}
+:where(html.gelap) .k-hkaki{color:#f7ecf3}
+:where(html.gelap) .k-panduan{color:#f7ecf3}
+html.gelap input::-moz-placeholder,html.gelap textarea::-moz-placeholder{color:#9d90a8}
+html.gelap input::placeholder,html.gelap textarea::placeholder{color:#9d90a8}
+html.gelap body{color:rgb(247 236 243 / var(--tw-text-opacity, 1))}
+html.gelap body:before{background:linear-gradient(160deg,#3c2539,#3a2936 45%,#26303f)}
+html.gelap .bento{border-color:rgb(97 76 95 / var(--tw-border-opacity, 1));background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}
+html.gelap .bento-blue{border-color:rgb(72 84 102 / var(--tw-border-opacity, 1))}
+html.gelap .tab-pill{border-color:rgb(58 46 71 / var(--tw-border-opacity, 1))}
+html.gelap .tab-pill.blue{background-color:rgb(162 210 255 / var(--tw-bg-opacity, 1))}
+html.gelap .btn-line{border-color:rgb(97 76 95 / var(--tw-border-opacity, 1));background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}
+html.gelap .btn-line:hover{background-color:rgb(67 41 63 / var(--tw-bg-opacity, 1))}
+html.gelap .field{border-color:rgb(97 76 95 / var(--tw-border-opacity, 1));background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1));color:rgb(247 236 243 / var(--tw-text-opacity, 1))}
+html.gelap .field::-moz-placeholder{color:#9d90a8}
+html.gelap .field::placeholder{color:#9d90a8}
+html.gelap .field:focus{box-shadow:0 0 0 3px #684563}
+html.gelap .hint{color:rgb(195 181 203 / var(--tw-text-opacity, 1))}
+html.gelap .chip{background-color:rgb(67 41 63 / var(--tw-bg-opacity, 1))}
+html.gelap .chip-blue{background-color:rgb(41 51 66 / var(--tw-bg-opacity, 1))}
+html.gelap .chip-off{background:#3b383e;color:rgb(195 181 203 / var(--tw-text-opacity, 1))}
+html.gelap .dots{border-bottom:2.5px dotted #644961}
+html.gelap .sheet{background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}
+html.gelap .border-baby-line{border-color:rgb(72 84 102 / var(--tw-border-opacity, 1))}
+html.gelap .border-milk{border-color:rgb(58 46 71 / var(--tw-border-opacity, 1))}
+html.gelap .border-pink-line{border-color:rgb(97 76 95 / var(--tw-border-opacity, 1))}
+html.gelap .bg-baby-soft{background-color:rgb(41 51 66 / var(--tw-bg-opacity, 1))}
+html.gelap .bg-milk{background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}
+html.gelap .bg-pink-soft{background-color:rgb(67 41 63 / var(--tw-bg-opacity, 1))}
+html.gelap .bg-white{background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}
+html.gelap .bg-white\/95{background-color:#292034f2}
+html.gelap .text-berry{color:rgb(255 159 196 / var(--tw-text-opacity, 1))}
+html.gelap .text-ink{color:rgb(247 236 243 / var(--tw-text-opacity, 1))}
+html.gelap .text-muted{color:rgb(195 181 203 / var(--tw-text-opacity, 1))}
+html.gelap .text-navy{color:rgb(165 211 255 / var(--tw-text-opacity, 1))}
+html.gelap .skel{background:#432f40}
+html.gelap .tcard{--paper:#442a41;--scene:#2d394a;--acc:#b65483;--cream:#3f3526}
+html.gelap .tcard.t-blue{--paper:#2a3444;--scene:#462b43;--acc:#bbd3e7}
+html.gelap .tcard.t-lilac{--paper:#302842;--scene:#544b33;--acc:#7553b0}
+html.gelap .tcard.t-butter{--paper:#4a442e;--scene:#2b3646;--bartext:#f7ecf3;--acc:#f6e0ac}
+html.gelap .tcard-scene>.art{border:2.5px solid #3a2e47}
+html.gelap .tcard-badge{border:2px solid #3a2e47}
+html.gelap .tcard-off{color:#ffffff}
+html.gelap .tcard-bar{color:var(--bartext, #ffffff)}
+html.gelap .hover\:bg-milk:hover{background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}
+html.gelap .group:hover .group-hover\:bg-pink-soft{background-color:rgb(67 41 63 / var(--tw-bg-opacity, 1))}
+@media (min-width: 1024px){html.gelap .lg\:bg-baby-soft{background-color:rgb(41 51 66 / var(--tw-bg-opacity, 1))}}
+@media (min-width: 1024px){html.gelap .lg\:bg-milk{background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}}
+@media (min-width: 1024px){html.gelap .lg\:bg-pink-soft{background-color:rgb(67 41 63 / var(--tw-bg-opacity, 1))}}
+@media (min-width: 1024px){html.gelap .lg\:hover\:bg-milk:hover{background-color:rgb(41 32 52 / var(--tw-bg-opacity, 1))}}
+html.gelap .kcard{--paper:#3d253a;--acc:#ff9fc4}
+html.gelap .kcard.t-blue{--paper:#26303f;--acc:#a5d3ff}
+html.gelap .kcard-art{border:2px solid #3a2e47}
+html.gelap .kcard-desc{color:#c3b5cb}
+html.gelap .kcard-n{color:#c3b5cb}
+html.gelap .kcard-n b{color:#ffd573}
+html.gelap .kcard-badge{border:2px solid #3a2e47}
+html.gelap .kcard-badge.off{background:#3b3048;color:#ffffff}
+html.gelap .k-hero-view{border:3px solid #3a2e47;box-shadow:0 0 0 2px #614c5f,0 14px 28px -18px #be78a0b3}
+html.gelap .k-slide{background:linear-gradient(120deg,#462b43,#563451 60%,#343e4f)}
+html.gelap .k-slide.biru{background:linear-gradient(120deg,#293342,#38465b 60%,#4a2e47)}
+html.gelap .k-slide.krem{background:linear-gradient(120deg,#3f3726,#594f36 60%,#4a2e47)}
+html.gelap .k-slide.has-img:not(.bare):after{background:linear-gradient(90deg,#3c2539f7,#3c2539d9 48%,#3c253900 82%)}
+html.gelap .k-slide-sub{color:#d3c6da}
+html.gelap .k-slide-badges span{background:#292034}
+html.gelap .k-slide.biru .k-slide-badges span{border-color:#90ccf4}
+html.gelap .k-hero-dots button:before{background:#292034}
+html.gelap .k-hero-dots .on:before{background:#ffafcc}
+html.gelap .k-tab{border:2px solid #485466;background:#292034}
+html.gelap .k-tab.on{background:#a2d2ff;border-color:#74b4e2}
+html.gelap .k-act{box-shadow:0 0 0 3px #684563}
+html.gelap .k-link{color:#ff9fc4}
+html.gelap .k-dock{background:rgba(41,32,52,.72);border:1.5px solid rgba(58,46,71,.95);box-shadow:0 0 0 1px #614c5f99,0 16px 34px -10px #78507880}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html.gelap .k-dock{background:#292034f5}}
+html.gelap .k-dock-i{color:#d3c6da}
+html.gelap .k-dock-i.on{background:#462b43;color:#ff9fc4}
+html.gelap .k-plus{border:4px solid #3a2e47}
+html.gelap .k-fab-i{border:2px solid #614c5f;background:#292034}
+html.gelap .k-veil{background:#3c2539c7}
+html.gelap .k-soon{background:#43293f}
+html.gelap .k-prizes li{background:#43293f}
+html.gelap .k-prizes li.blue{background:#293342}
+html.gelap .k-prizes small{color:#c3b5cb}
+html.gelap .k-code{background:#3d253a}
+html.gelap .k-promo{border:2px solid #614c5f;background:#3d253a}
+html.gelap .k-promo.blue{border-color:#485466;background:#26303f}
+html.gelap .k-coupon{background:#292034}
+html.gelap .k-coupon span{color:#ff9fc4}
+html.gelap .k-voucher{background:#3d253a}
+html.gelap .k-num{background:#292034}
+html.gelap .k-rlabel{color:#ff9fc4}
+html.gelap .k-reward{border:2px solid #614c5f;background:#3d253a}
+html.gelap .k-reward.blue{border-color:#485466;background:#26303f}
+html.gelap .k-reward.done{border-color:#f7a8c4;background:#462b43}
+html.gelap .k-reward-n{background:#292034}
+html.gelap .k-testi button{border:3px solid #684563;background:#292034}
+html.gelap .k-testi button.blue{border-color:#485465}
+html.gelap .k-testi img{background:#432f40}
+html.gelap .k-lb-top,html.gelap .k-lb-cap{color:#ffffff}
+html.gelap .k-acc{border:2px solid #485466;background:#292034}
+html.gelap .k-acc.on{border-color:#f7a8c4;background:#3d253a}
+html.gelap .k-row{border-bottom:2px dotted #644961}
+html.gelap .k-row small{color:#c3b5cb}
+html.gelap .k-vsnk{background:#293342}
+html.gelap .k-tgrid>div{border:2px solid #614c5f;background:#292034}
+html.gelap .k-tgrid img{background:#432f40}
+html.gelap .k-dock{background:rgba(41,32,52,.84)}
+html.gelap .k-kapsul{box-shadow:inset 0 1.5px 0 #3a2e478c}
+html.gelap .k-seg{background:#43293f}
+html.gelap .k-seg .on{background:#292034}
+html.gelap .k-swatch button{border:2px solid #614c5f;background:#292034}
+html.gelap .k-swatch .on,html.gelap .k-bentuk .on{border-color:#d9588a;box-shadow:0 0 0 3px #684563}
+html.gelap .k-bentuk button{border:2px solid #485466;background:#292034}
+html.gelap .k-bentuk small{color:#c3b5cb}
+html.gelap .k-color{border:2px solid #614c5f;background:#292034}
+html.gelap .k-st{background:#3b383e;color:#d3c6da}
+html.gelap .k-st.kuning{background:#594f36;color:#ffdc8a}
+html.gelap .k-st.pink{background:#50314c;color:#ffb8d3}
+html.gelap .k-st.biru{background:#374253;color:#b5daff}
+html.gelap .k-st.hijau{background:#41534a;color:#a3e6c2}
+html.gelap .k-langkah li{color:#c3b5cb}
+html.gelap .k-langkah li:not(:first-child):before{background:#443c43}
+html.gelap .k-langkah li.lewat:before,html.gelap .k-langkah li.kini:before{background:#f7a8c4}
+html.gelap .k-langkah i{border:3px solid #5b525a;background:#292034}
+html.gelap .k-langkah .lewat i{background:#ffafcc;border-color:#f7a8c4;color:#3b3048}
+html.gelap .k-langkah .kini i{border-color:#d9588a;color:#ff9fc4;box-shadow:0 0 0 4px #684563}
+html.gelap .k-langkah .kini span{color:#ff9fc4}
+html.gelap .k-metode{border:2px solid #614c5f;background:#292034}
+html.gelap .k-metode.on{border-color:#d9588a;background:#3d253a;box-shadow:0 0 0 3px #684563}
+html.gelap .k-unggah{background:#26303f}
+html.gelap .k-unggah small{color:#c3b5cb}
+html.gelap .k-akun{background:#3d253a}
+html.gelap .k-akun pre{background:#292034}
+html.gelap .k-ingat{background:#594f36}
+html.gelap .k-baris{border-bottom:2px dotted #644961}
+html.gelap .k-baris small{color:#c3b5cb}
+html.gelap .k-pasang{border:2px solid #485466;background:#26303f}
+html.gelap .k-chatbtn .bul{border:3px solid #3a2e47}
+html.gelap .k-chatbtn .bul b{border:2px solid #3a2e47;color:#ffffff}
+html.gelap .k-chatbtn .ket,html.gelap .k-aktif{background:#292034;border:1.5px solid #4e5f56;color:#a3e6c2}
+html.gelap .k-chatbtn .off,html.gelap .k-aktif.off{border-color:#58535b;color:#c3b5cb}
+html.gelap .k-chatbtn .off i,html.gelap .k-aktif.off i{background:#b3a8bd}
+html.gelap .k-bub>div{background:#293342}
+html.gelap .k-bub.kanan>div{background:#50314c}
+html.gelap .k-bub em{color:#a5d3ff}
+html.gelap .k-bub.kanan em{color:#ffb8d3}
+html.gelap .k-bub time{color:#d3c6da}
+html.gelap .k-bub img{background:#432f40}
+html.gelap .k-cepat .k-tab{border:2px solid #614c5f;background:#3d253a}
+html.gelap .k-orang{border:2px solid #614c5f;background:#292034}
+html.gelap .k-orang.on{border-color:#74b4e2;background:#293342}
+html.gelap .k-orang small{color:#c3b5cb}
+html.gelap .k-orang .muka{background:#563451}
+html.gelap .k-orang:nth-child(even) .muka{background:#38465b}
+html.gelap .k-orang i,html.gelap .k-lencana{color:#ffffff}
+html.gelap .k-adm-isi .kepala{border-bottom:2.5px dotted #644961}
+html.gelap .k-adm-isi .kaki{border-top:2px solid #614c5f}
+html.gelap .k-pilih{border:2px solid #485466;background:#26303f}
+html.gelap .k-pilih span{color:#d3c6da}
+html.gelap .k-ringkas div{background:#43293f}
+html.gelap .k-ringkas .biru{background:#293342}
+html.gelap .k-ringkas span{color:#d3c6da}
+html.gelap .k-isi{background:#3d253a}
+html.gelap .bento-blue .k-isi{background:#26303f}
+html.gelap .k-isi li:last-child{border-top:2px dotted #644961}
+html.gelap .k-aksi{border-top:2.5px dotted #644961}
+html.gelap .k-bebas a{color:#ff9fc4}
+html.gelap .k-hkartu{border:2px solid #485466;background:#292034}
+html.gelap .k-hkartu>img,html.gelap .k-hkartu>.ikon{background:#432f40}
+html.gelap .k-hkartu>.lampu{background:#594f36}
+html.gelap .k-hkartu small{color:#ff9fc4}
+html.gelap .k-hkartu .ringkas{color:#c3b5cb}
+html.gelap .k-hfoto img{border:2px solid #614c5f;background:#432f40}
+html.gelap .k-hfoto figcaption{color:#c3b5cb}
+html.gelap .k-htips{background:#594f36}
+html.gelap .k-hkaki{background:#43293f}
+html.gelap .k-panduan{background:#594f36}
+html.gelap .k-kecil{color:#c3b5cb}
+html.gelap .k-kecil:hover{background:#43293f;color:#f7ecf3}
+html.gelap .k-bkepala b{color:#ff9fc4}
+html.gelap .k-efoto{border:2px solid #614c5f}
+/* mode gelap: penyesuaian khusus */
+html.gelap{color-scheme:dark;background:#17111f;--k-biru:#24364d;--k-pink:#432a3a;--k-kartu:linear-gradient(135deg,#5a3148,#2c4566)}
+html.gelap body:before{background:linear-gradient(160deg,#1f1629,#17111f 55%,#141a2a)}
+html.gelap .kcard{--edge:#8d566f;--deep:#6b3f54;--paper:#2e2235;--acc:#ff9fc4}
+html.gelap .kcard.t-blue{--edge:#4f7396;--deep:#3a5874;--paper:#232c3d;--acc:#a5d3ff}
+html.gelap .kcard-btn{background:#ffafcc;color:#3b3048}
+html.gelap .t-blue .kcard-btn{background:#a2d2ff}
+html.gelap .kcard-badge.off{background:#f7ecf3;color:#3b3048}
+html.gelap .bg-ink{background:#ffe3ed;color:#3b3048}
+html.gelap .k-lb .btn-line{color:#f7ecf3}
+html.gelap .border-ink{border-color:#e3c9dc}
+html.gelap :focus-visible{outline-color:#ffc4da}
+html.gelap .k-halo header .font-logo,html.gelap.k-halo header .text-berry,html.gelap.k-halo header .font-logo,html.gelap.k-halo [data-layout]>aside:first-child,html.gelap.k-halo footer{text-shadow:0 0 4px #17111f,0 0 10px #17111f}
+html.gelap select.field{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23f7ecf3' stroke-width='2.500' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")}
+html.gelap img[alt="Kode QRIS"]{background:#fff;padding:8px}
+html.gelap .k-veil{background:#17111fcc}
 </style>
   </head>
   <body>
